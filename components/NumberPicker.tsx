@@ -19,6 +19,7 @@ import {
   Minus,
   Plus
 } from 'lucide-react';
+import { useSyncedStickyState } from '../hooks/useSyncedStickyState';
 
 // --- Types ---
 interface PickerConfig {
@@ -52,29 +53,6 @@ interface FieldInputs {
   maxNum: string;
   howMany: string;
 }
-
-// --- Helper: LocalStorage ---
-const useStickyState = <T,>(key: string, defaultValue: T): [T, React.Dispatch<React.SetStateAction<T>>] => {
-  const [value, setValue] = useState<T>(() => {
-    try {
-      const stickyValue = window.localStorage.getItem(key);
-      return stickyValue !== null ? JSON.parse(stickyValue) : defaultValue;
-    } catch (err) {
-      console.warn('Storage access failed', err);
-      return defaultValue;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-    } catch (err) {
-      console.warn('Storage write failed', err);
-    }
-  }, [key, value]);
-
-  return [value, setValue];
-};
 
 // --- Module B: Core Logic ---
 const PickerLogic = {
@@ -125,9 +103,9 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 const sanitizeNumericInput = (value: string) => value.replace(/[^\d]/g, '');
 
 export const NumberPicker: React.FC = () => {
-  const [config, setConfig] = useStickyState<PickerConfig>('np_config', DEFAULT_CONFIG);
-  const [lastResult, setLastResult] = useStickyState<PickerResult | null>('np_last_result', null);
-  const [drawnHistory, setDrawnHistory] = useStickyState<number[]>('np_drawn_history', []);
+  const [config, setConfig] = useSyncedStickyState<PickerConfig>('np_config', DEFAULT_CONFIG);
+  const [lastResult, setLastResult] = useSyncedStickyState<PickerResult | null>('np_last_result', null);
+  const [drawnHistory, setDrawnHistory] = useSyncedStickyState<number[]>('np_drawn_history', []);
 
   const [ui, setUi] = useState<PickerUI>({
     currentPage: 'main',

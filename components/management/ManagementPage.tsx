@@ -66,14 +66,19 @@ const ManagementPage: React.FC<ManagementPageProps> = ({ initialStudentMap }) =>
 
   /* ====== 從 localStorage 還原 ====== */
   useEffect(() => {
-    const saved = loadSaved() as ManagementSaveData | null;
-    if (saved) {
+    let isAlive = true;
+
+    const hydrateSavedData = async () => {
+      const saved = await loadSaved() as ManagementSaveData | null;
+      if (!saved || !isAlive) return;
+
       if (saved.studentMap) setStudentMap(saved.studentMap);
       if (saved.cadreData) setCadreData(saved.cadreData);
       if (saved.cleaningTasks) setCleaningTasks(saved.cleaningTasks);
 
       // 延遲載入 canvas（等待 ref mount）
       setTimeout(() => {
+        if (!isAlive) return;
         if (saved.mainCanvasJSON && mainCanvasRef.current) {
           if (saved.mainConfig) mainCanvasRef.current.setConfig(saved.mainConfig);
           mainCanvasRef.current.loadCanvasJSON(saved.mainCanvasJSON, () => {
@@ -81,7 +86,13 @@ const ManagementPage: React.FC<ManagementPageProps> = ({ initialStudentMap }) =>
           });
         }
       }, 300);
-    }
+    };
+
+    hydrateSavedData();
+
+    return () => {
+      isAlive = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

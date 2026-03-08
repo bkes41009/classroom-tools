@@ -42,35 +42,13 @@ import { NumberPicker } from './components/NumberPicker.tsx';
 import { ContactBook } from './components/ContactBook.tsx';
 import ManagementPage from './components/management/ManagementPage.tsx';
 import { playPositiveSound, playNegativeSound } from './utils/sounds.ts';
+import { useSyncedStickyState } from './hooks/useSyncedStickyState';
 
 const DEFAULT_LOGIN_ACCOUNT = 'bkes';
 const DEFAULT_LOGIN_PASSWORD = '2646';
 
-// Helper for LocalStorage
-const useStickyState = <T,>(key: string, defaultValue: T): [T, React.Dispatch<React.SetStateAction<T>>] => {
-  const [value, setValue] = useState<T>(() => {
-    try {
-      const stickyValue = window.localStorage.getItem(key);
-      return stickyValue !== null ? JSON.parse(stickyValue) : defaultValue;
-    } catch (err) {
-      console.warn("Storage access failed", err);
-      return defaultValue;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-    } catch (err) {
-      console.warn("Storage write failed", err);
-    }
-  }, [key, value]);
-
-  return [value, setValue];
-};
-
 export const App: React.FC = () => {
-  const [authState, setAuthState] = useStickyState<{ isAuthenticated: boolean }>('ch_auth_state', {
+  const [authState, setAuthState] = useSyncedStickyState<{ isAuthenticated: boolean }>('ch_auth_state', {
     isAuthenticated: false
   });
   const [loginAccount, setLoginAccount] = useState('');
@@ -78,15 +56,15 @@ export const App: React.FC = () => {
   const [loginError, setLoginError] = useState('');
 
   // --- State with Persistence ---
-  const [students, setStudents] = useStickyState<Student[]>('ch_students', INITIAL_STUDENTS);
-  const [groups, setGroups] = useStickyState<Group[]>('ch_groups', INITIAL_GROUPS);
-  const [logs, setLogs] = useStickyState<Log[]>('ch_logs', []);
-  const [journals, setJournals] = useStickyState<JournalEntry[]>('ch_journals', []);
-  const [positiveBehaviors, setPositiveBehaviors] = useStickyState<Behavior[]>('ch_pos_behaviors', INITIAL_POSITIVE_BEHAVIORS);
-  const [negativeBehaviors, setNegativeBehaviors] = useStickyState<Behavior[]>('ch_neg_behaviors', INITIAL_NEGATIVE_BEHAVIORS);
-  const [slideshowSpeed, setSlideshowSpeed] = useStickyState<number>('ch_slideshow_speed', 3); // Seconds
-  const [recessMarqueeText, setRecessMarqueeText] = useStickyState<string>('ch_recess_marquee', '🔔 下課時間提醒： 趕快去上廁所 🚽 • 記得補充水分 💧 • 走廊上慢慢走 🚶 • 準備下堂課的課本 📚 • 讓眼睛休息一下 👀 • 和同學輕聲細語 🤫 • 保持座位整潔 ✨ • 玩得開心但要注意安全 🛝');
-  const [cardSizeLevel, setCardSizeLevel] = useStickyState<number>('ch_card_size_level', 3); // 1-5
+  const [students, setStudents] = useSyncedStickyState<Student[]>('ch_students', INITIAL_STUDENTS);
+  const [groups, setGroups] = useSyncedStickyState<Group[]>('ch_groups', INITIAL_GROUPS);
+  const [logs, setLogs] = useSyncedStickyState<Log[]>('ch_logs', []);
+  const [journals, setJournals] = useSyncedStickyState<JournalEntry[]>('ch_journals', []);
+  const [positiveBehaviors, setPositiveBehaviors] = useSyncedStickyState<Behavior[]>('ch_pos_behaviors', INITIAL_POSITIVE_BEHAVIORS);
+  const [negativeBehaviors, setNegativeBehaviors] = useSyncedStickyState<Behavior[]>('ch_neg_behaviors', INITIAL_NEGATIVE_BEHAVIORS);
+  const [slideshowSpeed, setSlideshowSpeed] = useSyncedStickyState<number>('ch_slideshow_speed', 3); // Seconds
+  const [recessMarqueeText, setRecessMarqueeText] = useSyncedStickyState<string>('ch_recess_marquee', '🔔 下課時間提醒： 趕快去上廁所 🚽 • 記得補充水分 💧 • 走廊上慢慢走 🚶 • 準備下堂課的課本 📚 • 讓眼睛休息一下 👀 • 和同學輕聲細語 🤫 • 保持座位整潔 ✨ • 玩得開心但要注意安全 🛝');
+  const [cardSizeLevel, setCardSizeLevel] = useSyncedStickyState<number>('ch_card_size_level', 3); // 1-5
   
   const [systemMode, setSystemMode] = useState<'classroom' | 'picker' | 'contact' | 'management'>('classroom');
   const [viewMode, setViewMode] = useState<ViewMode>('students');
@@ -523,9 +501,32 @@ export const App: React.FC = () => {
   const avatarHealthEndpoints = [`${avatarApiBase}/api/health`, `${avatarApiBase}/avatar-health.php`];
 
   const resolveAvatarUrl = (url: string) => {
-    if (/^(https?:|data:|blob:)/.test(url)) return url;
-    return `${avatarApiBase}${url}`;
+    const raw = (url || '').trim();
+    if (!raw) return raw;
+
+    // Keep absolute and in-memory URLs untouched.
+    if (/^(https?:|data:|blob:|\/\/)/.test(raw)) return raw;
+
+    // Normalize legacy values like "uploads/a.png" to root path.
+    const normalizedPath = raw.startsWith('/') ? raw : `/${raw}`;
+    return avatarApiBase ? `${avatarApiBase}${normalizedPath}` : normalizedPath;
   };
+
+  useEffect(() => {
+    // Migrate older avatar paths to a stable URL format once at runtime.
+    setStudents(prev => {
+      let changed = false;
+      const next = prev.map(student => {
+        const normalizedAvatar = resolveAvatarUrl(student.avatar);
+        if (normalizedAvatar !== student.avatar) {
+          changed = true;
+          return { ...student, avatar: normalizedAvatar };
+        }
+        return student;
+      });
+      return changed ? next : prev;
+    });
+  }, [setStudents, avatarApiBase]);
 
   const uploadAvatarToServer = async (file: File): Promise<string> => {
     const formData = new FormData();

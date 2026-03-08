@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "backend": "node server/avatar-server.mjs",
+    "backend": "node --env-file=.env.local server/avatar-server.mjs",
+    "start": "concurrently -n fe,be -c cyan,yellow \"npm run dev\" \"npm run backend\"",
     "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.57.4",
     "cors": "^2.8.6",
     "docx": "^9.6.0",
     "express": "^5.2.1",
@@ -25,6 +27,7 @@
     "@tailwindcss/vite": "^4.2.0",
     "@types/node": "^22.14.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "concurrently": "^9.2.1",
     "tailwindcss": "^4.2.0",
     "typescript": "~5.8.2",
     "vite": "^6.2.0"

@@ -14,6 +14,7 @@ import {
   PanelRightOpen,
   PanelRightClose
 } from 'lucide-react';
+import { useSyncedStickyState } from '../hooks/useSyncedStickyState';
 
 // ============================================================
 // Types
@@ -51,22 +52,6 @@ const TEXT_COLOR_OPTIONS = [
   { value: "#ff8a80", label: "珊瑚紅", swatch: "#ff8a80" },
   { value: "#a5d6a7", label: "淡綠", swatch: "#a5d6a7" },
 ];
-
-// ============================================================
-// useStickyState — localStorage 持久化 Hook
-// ============================================================
-const useStickyState = <T,>(key: string, defaultValue: T): [T, React.Dispatch<React.SetStateAction<T>>] => {
-  const [value, setValue] = useState<T>(() => {
-    try {
-      const v = window.localStorage.getItem(key);
-      return v !== null ? JSON.parse(v) : defaultValue;
-    } catch { return defaultValue; }
-  });
-  useEffect(() => {
-    try { window.localStorage.setItem(key, JSON.stringify(value)); } catch {}
-  }, [key, value]);
-  return [value, setValue];
-};
 
 // Auto-wrap mixed ASCII/page tokens so vertical text keeps compact readable chunks.
 // Keep range separators (like ~) outside horizontal chunks to avoid over-long single-line blocks.
@@ -344,10 +329,10 @@ export const ContactBook: React.FC<ContactBookProps> = ({
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   });
 
-  const [allData, setAllData] = useStickyState<Record<string, DailyData>>('ch_contact_book_v24', {});
-  const [fontSize, setFontSize] = useStickyState<number>('ch_cb_font_size_v24', 1.5);
-  const [textColor, setTextColor] = useStickyState<string>('ch_cb_text_color_v24', '#f5f5dc');
-  const [customTemplates, setCustomTemplates] = useStickyState<Record<string, string[]>>('ch_cb_custom_templates', DEFAULT_TEMPLATES);
+  const [allData, setAllData] = useSyncedStickyState<Record<string, DailyData>>('ch_contact_book_v24', {});
+  const [fontSize, setFontSize] = useSyncedStickyState<number>('ch_cb_font_size_v24', 1.5);
+  const [textColor, setTextColor] = useSyncedStickyState<string>('ch_cb_text_color_v24', '#f5f5dc');
+  const [customTemplates, setCustomTemplates] = useSyncedStickyState<Record<string, string[]>>('ch_cb_custom_templates', DEFAULT_TEMPLATES);
 
   // UI State
   const [activeTemplateTab, setActiveTemplateTab] = useState<string>("國語文");
