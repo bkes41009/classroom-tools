@@ -1,0 +1,5 @@
+{
+  "name": "班級經營工具",
+  "description": "一個類似 ClassDojo 的班級經營工具，具有學生頭像、積分追蹤、分組和班級工具功能。",
+  "requestFramePermissions": []
+}
